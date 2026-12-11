@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <title>Tamil Naazhigai &amp; Vinazhigai Analogue Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Tamil:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* Nocturne base adapted for pure-dark monochrome Android widget contrast */
+      --background: #000000;
+      --surface-container: #0a0a0a;
+      --surface-container-high: #141414;
+      --on-surface: #ffffff;
+      --on-surface-variant: #c7c7c7;
+      --outline: #383838;
+      --outline-variant: #222222;
+      --primary: #ffffff;
+      --on-primary: #000000;
+      --secondary: #a3a3a3;
+      --tertiary: #e5e5e5;
+      --error: #f27474;
+
+      /* Dial monochrome tokens */
+      --tick-minor: #d4d4d4;
+      --tick-major: #ffffff;
+      --numeral-primary: #ffffff;
+      --numeral-secondary: #cfcfcf;
+      --hand-primary: #ffffff;
+      --hand-sweep: #cccccc;
+      --ring-subtle: #262626;
+      --ring-outer: #363636;
+
+      /* Semantic & focus */
+      --positive: #e5e5e5;
+      --warning: #d4d4d4;
+      --focus: #ffffff;
+
+      /* Typography */
+      --font-headline: 'Noto Sans Tamil', sans-serif;
+      --font-body: 'Noto Sans Tamil', sans-serif;
+      --font-label: 'Noto Sans Tamil', 'JetBrains Mono', monospace;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overflow-x: clip;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+    }
+
+    .widget-stage {
+      width: 100vw;
+      height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      margin: 0;
+      background-color: var(--background);
+    }
+
+    .dial-frame {
+      width: min(100vw, 100dvh);
+      height: min(100vw, 100dvh);
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      padding: var(--space-xs);
+    }
+
+    #tamil-clock {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #tamil-clock:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+      border-radius: 50%;
+    }
+
+    .dial-ring-outer {
+      fill: none;
+      stroke: var(--ring-outer);
+      stroke-width: 1.5;
+    }
+
+    .dial-ring-inner {
+      fill: none;
+      stroke: var(--ring-subtle);
+      stroke-width: 1.25;
+    }
+
+    .tick-minor {
+      stroke: var(--tick-minor);
+      stroke-width: 3.5;
+      stroke-linecap: butt;
+    }
+
+    .tick-major {
+      stroke: var(--tick-major);
+      stroke-width: 7.5;
+      stroke-linecap: butt;
+    }
+
+    .tick-cardinal {
+      stroke: var(--tick-major);
+      stroke-width: 5;
+      stroke-linecap: butt;
+    }
+
+    .apex-marker {
+      fill: var(--tick-major);
+    }
+
+    .numeral-tamil {
+      font-family: var(--font-headline);
+      fill: var(--numeral-primary);
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-weight: 700;
+    }
+
+    .numeral-tamil--cardinal {
+      font-weight: 800;
+    }
+
+    .numeral-index {
+      font-family: var(--font-mono);
+      fill: var(--numeral-secondary);
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hand-naazhigai-body {
+      fill: var(--hand-primary);
+      stroke: var(--background);
+      stroke-width: 4.5;
+      stroke-linejoin: round;
+      paint-order: stroke fill;
+    }
+
+    .hand-naazhigai-spine {
+      fill: var(--background);
+    }
+
+    .hand-vinazhigai-body {
+      fill: var(--hand-primary);
+      stroke: var(--background);
+      stroke-width: 3.5;
+      stroke-linejoin: round;
+      paint-order: stroke fill;
+    }
+
+    .hand-thatparai-halo {
+      stroke: var(--background);
+      stroke-width: 5;
+      stroke-linecap: round;
+    }
+
+    .hand-thatparai-needle {
+      stroke: var(--hand-sweep);
+      stroke-width: 2.25;
+      stroke-linecap: round;
+    }
+
+    .hand-thatparai-ring {
+      fill: var(--background);
+      stroke: var(--hand-sweep);
+      stroke-width: 2.25;
+    }
+
+    .hub-outer {
+      fill: var(--background);
+    }
+
+    .hub-cap {
+      fill: var(--hand-primary);
+    }
+
+    .hub-jewel {
+      fill: var(--background);
+    }
+
+    @media (max-width: 640px) {
+      .dial-frame {
+        padding: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="widget-stage">
+    <div class="dial-frame">
+      <svg
+        id="tamil-clock"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 600 600"
+        role="img"
+        tabindex="0"
+        aria-label="Live Tamil Naazhigai and Vinazhigai analogue dial clock"
+      >
+        <title>Tamil Naazhigai &amp; Vinazhigai 60-Interval Analogue Clock</title>
+
+        <!-- Structural dial circles -->
+        <circle class="dial-ring-outer" cx="300" cy="300" r="290"></circle>
+        <circle class="dial-ring-inner" cx="300" cy="300" r="222"></circle>
+        <circle class="dial-ring-inner" cx="300" cy="300" r="138"></circle>
+
+        <!-- Static 60-interval ticks & numerals populated on init -->
+        <g id="dial-ticks"></g>
+        <g id="dial-numerals"></g>
+
+        <!-- Naazhigai Hand (short, broad open-spine sword: 1 rev = 60 Naazhigai / 24 h) -->
+        <g id="hand-naazhigai" transform="rotate(0 300 300)">
+          <path
+            class="hand-naazhigai-body"
+            d="M 293.5 332 L 289.5 286 L 287.5 224 L 300 162 L 312.5 224 L 310.5 286 L 306.5 332 Z"
+          ></path>
+          <path
+            class="hand-naazhigai-spine"
+            d="M 297.5 282 L 297 224 L 300 184 L 303 224 L 302.5 282 Z"
+          ></path>
+        </g>
+
+        <!-- Vinazhigai Hand (long, slender solid lance: 1 rev = 60 Vinazhigai / 24 min) -->
+        <g id="hand-vinazhigai" transform="rotate(0 300 300)">
+          <path
+            class="hand-vinazhigai-body"
+            d="M 296.5 344 L 295.5 292 L 297.5 112 L 300 74 L 302.5 112 L 304.5 292 L 303.5 344 Z"
+          ></path>
+        </g>
+
+        <!-- Thatparai Sweep Needle (1 rev = 60 Thatparai / 24 s) -->
+        <g id="hand-thatparai" transform="rotate(0 300 300)">
+          <line class="hand-thatparai-halo" x1="300" y1="334" x2="300" y2="66"></line>
+          <line class="hand-thatparai-needle" x1="300" y1="334" x2="300" y2="66"></line>
+          <circle class="hand-thatparai-ring" cx="300" cy="342" r="7.5"></circle>
+        </g>
+
+        <!-- Central Pivot Hub -->
+        <circle class="hub-outer" cx="300" cy="300" r="13"></circle>
+        <circle class="hub-cap" cx="300" cy="300" r="9.5"></circle>
+        <circle class="hub-jewel" cx="300" cy="300" r="3.5"></circle>
+      </svg>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const SVG_NS = `http://www.w3.org/2000/svg`;
+      const CX = 300;
+      const CY = 300;
+      const DAY_MS = 86400000;
+      const SUNRISE_MS = 6 * 3600000; // Traditional 06:00 AM sunrise epoch
+      const NAAZHIGAI_MS = 1440000;   // 24 modern minutes
+      const VINAZHIGAI_MS = 24000;    // 24 modern seconds
+      const THATPARAI_MS = 400;       // 0.4 modern seconds
+
+      const KEY_INTERVALS = [
+        { step: 60, tamil: `௬௰`, label: `60`, cardinal: true, size: 31 },
+        { step: 5,  tamil: `௫`,  label: `05`, cardinal: false, size: 26 },
+        { step: 10, tamil: `௰`,  label: `10`, cardinal: false, size: 26 },
+        { step: 15, tamil: `௰௫`, label: `15`, cardinal: true, size: 31 },
+        { step: 20, tamil: `௨௰`, label: `20`, cardinal: false, size: 24 },
+        { step: 25, tamil: `௨௰௫`, label: `25`, cardinal: false, size: 22 },
+        { step: 30, tamil: `௩௰`, label: `30`, cardinal: true, size: 31 },
+        { step: 35, tamil: `௩௰௫`, label: `35`, cardinal: false, size: 22 },
+        { step: 40, tamil: `௪௰`, label: `40`, cardinal: false, size: 24 },
+        { step: 45, tamil: `௪௰௫`, label: `45`, cardinal: true, size: 28 },
+        { step: 50, tamil: `௫௰`, label: `50`, cardinal: false, size: 24 },
+        { step: 55, tamil: `௫௰௫`, label: `55`, cardinal: false, size: 22 }
+      ];
+
+      function createSvgElement(tag, attrs) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const key in attrs) {
+          if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+            el.setAttribute(key, String(attrs[key]));
+          }
+        }
+        return el;
+      }
+
+      function buildDial() {
+        const ticksGroup = document.getElementById(`dial-ticks`);
+        const numeralsGroup = document.getElementById(`dial-numerals`);
+        if (!ticksGroup || !numeralsGroup) return;
+
+        // 60 Vinazhigai / Naazhigai perimeter ticks
+        for (let i = 0; i < 60; i++) {
+          const deg = i * 6;
+          const isCardinal = i % 15 === 0;
+          const isMajor = i % 5 === 0;
+
+          if (isCardinal) {
+            const g = createSvgElement(`g`, {
+              transform: `rotate(${deg} ${CX} ${CY})`
+            });
+
+            if (i === 0) {
+              // 60 / Sunrise apex: twin parallel bars + crisp downward triangle pointer
+              g.appendChild(createSvgElement(`line`, {
+                class: `tick-cardinal`,
+                x1: CX - 5.5,
+                y1: 46,
+                x2: CX - 5.5,
+                y2: 74
+              }));
+              g.appendChild(createSvgElement(`line`, {
+                class: `tick-cardinal`,
+                x1: CX + 5.5,
+                y1: 46,
+                x2: CX + 5.5,
+                y2: 74
+              }));
+              g.appendChild(createSvgElement(`polygon`, {
+                class: `apex-marker`,
+                points: `${CX - 7},78 ${CX + 7},78 ${CX},88`
+              }));
+            } else {
+              // 15, 30, 45 cardinal markers: twin bold bars
+              g.appendChild(createSvgElement(`line`, {
+                class: `tick-cardinal`,
+                x1: CX - 5,
+                y1: 47,
+                x2: CX - 5,
+                y2: 77
+              }));
+              g.appendChild(createSvgElement(`line`, {
+                class: `tick-cardinal`,
+                x1: CX + 5,
+                y1: 47,
+                x2: CX + 5,
+                y2: 77
+              }));
+            }
+            ticksGroup.appendChild(g);
+          } else if (isMajor) {
+            const rad = (deg * Math.PI) / 180;
+            const sin = Math.sin(rad);
+            const cos = Math.cos(rad);
+            ticksGroup.appendChild(createSvgElement(`line`, {
+              class: `tick-major`,
+              x1: (CX + 252 * sin).toFixed(2),
+              y1: (CY - 252 * cos).toFixed(2),
+              x2: (CX + 225 * sin).toFixed(2),
+              y2: (CY - 225 * cos).toFixed(2)
+            }));
+          } else {
+            const rad = (deg * Math.PI) / 180;
+            const sin = Math.sin(rad);
+            const cos = Math.cos(rad);
+            ticksGroup.appendChild(createSvgElement(`line`, {
+              class: `tick-minor`,
+              x1: (CX + 252 * sin).toFixed(2),
+              y1: (CY - 252 * cos).toFixed(2),
+              x2: (CX + 237 * sin).toFixed(2),
+              y2: (CY - 237 * cos).toFixed(2)
+            }));
+          }
+        }
+
+        // 12 key 5-interval markers: inner Tamil numerals + outer tabular index numerals
+        for (let idx = 0; idx < KEY_INTERVALS.length; idx++) {
+          const item = KEY_INTERVALS[idx];
+          const deg = (item.step % 60) * 6;
+          const rad = (deg * Math.PI) / 180;
+          const sin = Math.sin(rad);
+          const cos = Math.cos(rad);
+
+          const tamilRadius = item.step === 45 ? 181 : 185;
+          const tamilEl = createSvgElement(`text`, {
+            class: item.cardinal ? `numeral-tamil numeral-tamil--cardinal` : `numeral-tamil`,
+            x: (CX + tamilRadius * sin).toFixed(2),
+            y: (CY - tamilRadius * cos).toFixed(2),
+            'font-size': item.size
+          });
+          tamilEl.textContent = item.tamil;
+          numeralsGroup.appendChild(tamilEl);
+
+          const indexRadius = 271;
+          const indexEl = createSvgElement(`text`, {
+            class: `numeral-index`,
+            x: (CX + indexRadius * sin).toFixed(2),
+            y: (CY - indexRadius * cos).toFixed(2),
+            'font-size': item.cardinal ? 16 : 13.5
+          });
+          indexEl.textContent = item.label;
+          numeralsGroup.appendChild(indexEl);
+        }
+      }
+
+      const clockEl = document.getElementById(`tamil-clock`);
+      const handNaazhigai = document.getElementById(`hand-naazhigai`);
+      const handVinazhigai = document.getElementById(`hand-vinazhigai`);
+      const handThatparai = document.getElementById(`hand-thatparai`);
+      let lastAriaMinute = -1;
+
+      function updateClock() {
+        const now = new Date();
+        const msSinceMidnight =
+          now.getHours() * 3600000 +
+          now.getMinutes() * 60000 +
+          now.getSeconds() * 1000 +
+          now.getMilliseconds();
+
+        const elapsedMs = (msSinceMidnight - SUNRISE_MS + DAY_MS) % DAY_MS;
+
+        const naazhigai = elapsedMs / NAAZHIGAI_MS;
+        const vinazhigai = (elapsedMs % NAAZHIGAI_MS) / VINAZHIGAI_MS;
+        const thatparai = (elapsedMs % VINAZHIGAI_MS) / THATPARAI_MS;
+
+        const naazhigaiDeg = (naazhigai * 6).toFixed(3);
+        const vinazhigaiDeg = (vinazhigai * 6).toFixed(3);
+        const thatparaiDeg = (thatparai * 6).toFixed(3);
+
+        if (handNaazhigai) {
+          handNaazhigai.setAttribute(`transform`, `rotate(${naazhigaiDeg} ${CX} ${CY})`);
+        }
+        if (handVinazhigai) {
+          handVinazhigai.setAttribute(`transform`, `rotate(${vinazhigaiDeg} ${CX} ${CY})`);
+        }
+        if (handThatparai) {
+          handThatparai.setAttribute(`transform`, `rotate(${thatparaiDeg} ${CX} ${CY})`);
+        }
+
+        const wholeVinazhigai = Math.floor(vinazhigai);
+        if (clockEl && wholeVinazhigai !== lastAriaMinute) {
+          lastAriaMinute = wholeVinazhigai;
+          const wholeNaazhigai = Math.floor(naazhigai);
+          clockEl.setAttribute(
+            `aria-label`,
+            `Live Tamil analogue clock: ${wholeNaazhigai} Naazhigai, ${wholeVinazhigai} Vinazhigai`
+          );
+        }
+      }
+
+      buildDial();
+      updateClock();
+
+      const reduceMotionQuery = window.matchMedia(`(prefers-reduced-motion: reduce)`);
+      let rafId = null;
+      let intervalId = null;
+
+      function startLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (intervalId !== null) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+
+        if (reduceMotionQuery.matches) {
+          updateClock();
+          intervalId = setInterval(updateClock, 1000);
+        } else {
+          function tick() {
+            updateClock();
+            rafId = requestAnimationFrame(tick);
+          }
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      if (typeof reduceMotionQuery.addEventListener === `function`) {
+        reduceMotionQuery.addEventListener(`change`, startLoop);
+      }
+
+      startLoop();
+    })();
+  </script>
+</body>
+</html>
