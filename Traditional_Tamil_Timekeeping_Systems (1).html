@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="nocturne">
+  <meta name="description" content="A minimal, dark-themed 60-interval Tamil Naazhigai analogue clock with live Vinazhigai, Maattirai, Yaamam indicators, and 24-hour Railway Time.">
+  <title>Tamil Naazhigai Dial — 60-Interval Solar Observatory Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..700;1,400..600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+
+      /* 1. Nocturne palette */
+      --background: #0a101d;
+      --surface-container-low: #0e1626;
+      --surface-container: #111b2e;
+      --surface-container-high: #17243c;
+
+      --on-surface: #f2ece1;
+      --on-surface-variant: #9ba8bf;
+
+      --outline: #384d73;
+      --outline-variant: #21304d;
+
+      --primary: #dfaa5b;
+      --on-primary: #0a101d;
+      --primary-container: #2b261c;
+      --on-primary-container: #f5dcb0;
+      --secondary: #687a99;
+      --tertiary: #7cc4e8;
+      --error: #f27474;
+      --on-error: #1a0606;
+
+      --data-1: #dfaa5b;
+      --data-2: #7cc4e8;
+      --data-3: #52d19c;
+      --data-4: #e07a5f;
+      --data-context: #4a5d80;
+
+      /* Observatory dial surface tokens */
+      --dial-face: #0c1424;
+      --dial-well: #090f1c;
+      --dial-bezel: #0e1627;
+      --dial-brass-soft: rgba(223, 170, 91, 0.12);
+      --dial-brass-ring: rgba(223, 170, 91, 0.35);
+      --dial-sky-soft: rgba(124, 196, 232, 0.12);
+
+      /* Fonts */
+      --font-headline: 'EB Garamond', 'Noto Sans Tamil', serif;
+      --font-body: 'Plus Jakarta Sans', 'Noto Sans Tamil', sans-serif;
+      --font-label: 'JetBrains Mono', 'Noto Sans Tamil', monospace;
+      --font-tamil: 'Noto Sans Tamil', 'Plus Jakarta Sans', sans-serif;
+
+      /* Shape */
+      --rounded: 0.25rem;
+      --rounded-lg: 0.375rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --hairline: 1px solid var(--outline-variant);
+      --hairline-strong: 1px solid var(--outline);
+      --panel-highlight: inset 0 1px 0 rgba(242, 236, 225, 0.05);
+      --brass-glow: radial-gradient(circle at 82% 10%, rgba(223, 170, 91, 0.08), transparent 46%);
+      --heading-tracking: -0.015em;
+      --label-tracking: 0.06em;
+      --sky-tint: color-mix(in srgb, var(--tertiary) 12%, transparent);
+      --brass-tint: color-mix(in srgb, var(--primary) 14%, transparent);
+
+      /* 3. Shared tokens */
+      --positive: #52d19c;
+      --warning: #dfaa5b;
+      --focus: #dfaa5b;
+
+      /* Type scale (Focused Tool) */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+
+      /* Spacing scale (4pt base) */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      background-image: var(--brass-glow);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .tamil {
+      font-family: var(--font-tamil);
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 960px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Main single-screen clock stage */
+    .clock-stage {
+      min-height: calc(100dvh - (var(--space-lg) * 2));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-md);
+      padding: var(--space-sm) 0;
+    }
+
+    .hero-header {
+      text-align: center;
+      max-width: 36rem;
+    }
+
+    .title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 500;
+      letter-spacing: var(--heading-tracking);
+      line-height: 1.08;
+      color: var(--on-surface);
+    }
+
+    .title em {
+      font-style: italic;
+      font-weight: 400;
+      color: var(--primary);
+    }
+
+    .deck-brass {
+      margin: var(--space-xs) 0 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .deck-brass .tamil {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Analog Dial Container */
+    .dial-frame {
+      position: relative;
+      width: min(88vw, 490px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dial-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    /* SVG Typography and strokes via tokens */
+    .svg-bezel-outer {
+      fill: var(--dial-bezel);
+      stroke: var(--outline-variant);
+      stroke-width: 1.5;
+    }
+    .svg-bezel-catchlight {
+      fill: none;
+      stroke: var(--outline);
+      stroke-width: 0.6;
+      opacity: 0.6;
+    }
+    .svg-dial-face {
+      fill: var(--dial-face);
+      stroke: var(--outline);
+      stroke-width: 1;
+    }
+    .svg-inner-ring {
+      fill: var(--dial-well);
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+    }
+    .svg-subdial-box {
+      fill: var(--background);
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+    }
+    .svg-tick-minor {
+      stroke: var(--on-surface-variant);
+      stroke-width: 1.3;
+      stroke-linecap: round;
+      opacity: 0.65;
+    }
+    .svg-tick-major {
+      stroke: var(--primary);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+    }
+    .svg-tick-cardinal {
+      stroke: var(--primary);
+      stroke-width: 3.2;
+      stroke-linecap: round;
+    }
+    .svg-numeral {
+      font-family: var(--font-tamil);
+      font-size: 20px;
+      font-weight: 600;
+      fill: var(--on-surface);
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .svg-numeral-cardinal {
+      fill: var(--on-primary-container);
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .svg-yaamam-divider {
+      stroke: var(--outline-variant);
+      stroke-width: 1;
+    }
+    .svg-yaamam-arc {
+      fill: transparent;
+      transition: fill var(--dur-short) var(--ease-out);
+    }
+    .svg-yaamam-arc.is-active {
+      fill: var(--dial-brass-soft);
+    }
+    .svg-yaamam-highlight {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      transition: stroke var(--dur-short) var(--ease-out);
+    }
+    .svg-yaamam-highlight.is-active {
+      stroke: var(--primary);
+    }
+    .svg-yaamam-label {
+      font-family: var(--font-tamil);
+      font-size: 11.5px;
+      font-weight: 500;
+      fill: var(--secondary);
+      text-anchor: middle;
+      dominant-baseline: central;
+      transition: fill var(--dur-short) var(--ease-out);
+    }
+    .svg-yaamam-label.is-active {
+      fill: var(--primary);
+      font-weight: 600;
+    }
+    .svg-readout-label {
+      font-family: var(--font-tamil);
+      font-size: 10px;
+      font-weight: 500;
+      fill: var(--on-surface-variant);
+      text-anchor: middle;
+    }
+    .svg-readout-yaamam-top {
+      font-family: var(--font-label);
+      font-size: 10px;
+      font-weight: 500;
+      fill: var(--primary);
+      text-anchor: middle;
+      letter-spacing: 1px;
+    }
+    .svg-readout-yaamam-name {
+      font-family: var(--font-tamil);
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--on-surface-variant);
+      text-anchor: middle;
+    }
+    .svg-readout-primary {
+      font-family: var(--font-label);
+      font-size: 19px;
+      font-weight: 600;
+      fill: var(--on-surface);
+      text-anchor: middle;
+      font-variant-numeric: tabular-nums;
+    }
+    .svg-readout-tamil-sub {
+      font-family: var(--font-tamil);
+      font-size: 12px;
+      font-weight: 500;
+      fill: var(--primary);
+      text-anchor: middle;
+    }
+    .svg-readout-railway {
+      font-family: var(--font-label);
+      font-size: 13.5px;
+      font-weight: 500;
+      fill: var(--tertiary);
+      text-anchor: middle;
+      font-variant-numeric: tabular-nums;
+    }
+    .svg-readout-divider {
+      stroke: var(--outline-variant);
+      stroke-width: 0.8;
+    }
+
+    /* Ticking Hands */
+    .hand-naazhigai {
+      fill: var(--primary);
+      stroke: var(--background);
+      stroke-width: 0.7;
+    }
+    .hand-naazhigai-cutout {
+      fill: var(--dial-face);
+    }
+    .hand-vinazhigai {
+      fill: var(--on-surface);
+      stroke: var(--background);
+      stroke-width: 0.5;
+    }
+    .hand-maattirai {
+      stroke: var(--tertiary);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+    }
+    .hand-maattirai-tail {
+      fill: var(--tertiary);
+    }
+    .hub-outer {
+      fill: var(--primary);
+      stroke: var(--background);
+      stroke-width: 1.5;
+    }
+    .hub-inner {
+      fill: var(--background);
+    }
+    .hub-pin {
+      fill: var(--tertiary);
+    }
+
+    /* Compact Control Bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      max-width: 100%;
+    }
+
+    .segmented-group {
+      display: inline-flex;
+      background: var(--surface-container);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      border: none;
+      border-radius: calc(var(--rounded) - 1px);
+      background: transparent;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container-high);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .seg-btn[aria-pressed="true"] .tamil {
+      color: var(--on-primary);
+    }
+
+    .action-btn {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      white-space: nowrap;
+    }
+
+    .action-btn:hover {
+      background: var(--surface-container-high);
+    }
+
+    .action-btn[aria-expanded="true"],
+    .action-btn[aria-pressed="true"] {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: var(--primary);
+    }
+
+    /* Widget Mode — ultra-minimal view */
+    body.widget-mode .hero-header,
+    body.widget-mode .reference-section,
+    body.widget-mode .controls-secondary {
+      display: none;
+    }
+
+    body.widget-mode .clock-stage {
+      min-height: 100dvh;
+      padding: var(--space-sm);
+    }
+
+    body.widget-mode .dial-frame {
+      width: min(92vw, 82vh, 560px);
+    }
+
+    body.widget-mode #btn-widget-mode {
+      opacity: 0.72;
+      border-color: var(--outline-variant);
+      transition: opacity var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+    }
+
+    body.widget-mode #btn-widget-mode:hover,
+    body.widget-mode #btn-widget-mode:focus-visible {
+      opacity: 1;
+    }
+
+    /* Reference Drawer / Section */
+    .reference-section {
+      display: grid;
+      gap: var(--space-lg);
+      padding-bottom: var(--space-xl);
+    }
+
+    .reference-section[hidden] {
+      display: none;
+    }
+
+    .panel {
+      background: var(--surface-container);
+      border: var(--hairline);
+      box-shadow: var(--panel-highlight);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      padding-bottom: var(--space-sm);
+      border-bottom: var(--hairline);
+      margin-bottom: var(--space-md);
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 500;
+      letter-spacing: var(--heading-tracking);
+      color: var(--on-surface);
+    }
+
+    .coord-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+    }
+
+    /* Telemetry Strip */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+
+    .metric-well {
+      background: var(--background);
+      border: var(--hairline);
+      border-radius: var(--rounded);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .metric-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .metric-value {
+      font-family: var(--font-label);
+      font-size: 1.375rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--on-surface);
+    }
+
+    .metric-value--brass {
+      color: var(--primary);
+    }
+
+    .metric-value--sky {
+      color: var(--tertiary);
+    }
+
+    .metric-note {
+      font-size: 0.8125rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Sunrise calibration row */
+    .calibration-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+      padding-top: var(--space-md);
+      border-top: var(--hairline);
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--on-surface-variant);
+    }
+
+    .time-input {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-sm);
+      background: var(--background);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      color: var(--on-surface);
+      font-family: var(--font-label);
+      font-size: var(--body-size);
+    }
+
+    .calibration-note {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      max-width: 52ch;
+    }
+
+    /* Yaamam Schedule Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .yaamam-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    .yaamam-table th {
+      text-align: left;
+      padding: var(--space-sm) var(--space-sm);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      color: var(--tertiary);
+      border-bottom: var(--hairline-strong);
+      white-space: nowrap;
+    }
+
+    .yaamam-table td {
+      padding: var(--space-sm) var(--space-sm);
+      border-bottom: var(--hairline);
+      color: var(--on-surface-variant);
+      vertical-align: middle;
+    }
+
+    .yaamam-table th.num,
+    .yaamam-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .yaamam-table tr.is-active td {
+      color: var(--on-surface);
+      background: var(--dial-brass-soft);
+    }
+
+    .yaamam-table tr.is-active td:first-child {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .badge-active {
+      display: inline-block;
+      margin-left: var(--space-xs);
+      padding: 1px var(--space-xs);
+      border-radius: var(--rounded);
+      background: var(--brass-tint);
+      border: 1px solid var(--dial-brass-ring);
+      color: var(--primary);
+      font-family: var(--font-label);
+      font-size: 0.6875rem;
+      letter-spacing: var(--label-tracking);
+      text-transform: uppercase;
+      vertical-align: middle;
+    }
+
+    .guide-footer {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      line-height: 1.6;
+      max-width: 65ch;
+      margin: 0;
+    }
+
+    .sources-note {
+      margin: var(--space-sm) 0 0;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      color: var(--secondary);
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-sm);
+        gap: var(--space-md);
+      }
+      .clock-stage {
+        min-height: calc(100dvh - var(--space-md));
+        gap: var(--space-sm);
+      }
+      .dial-frame {
+        width: min(94vw, 410px);
+      }
+      .panel {
+        padding: var(--space-md);
+      }
+      .controls-bar {
+        gap: var(--space-sm);
+      }
+      .seg-btn, .action-btn {
+        font-size: 0.72rem;
+        padding: var(--space-xs) var(--space-sm);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+    <section class="clock-stage" aria-label="Tamil Naazhigai Analogue Clock">
+      <header class="hero-header">
+        <h1 class="title">Tamil <em>Naazhigai</em> Dial</h1>
+        <p class="deck-brass">60-Interval Solar Clock · <span class="tamil" lang="ta">நாழிகை · விநாழிகை · யாமம்</span></p>
+      </header>
+
+      <div class="dial-frame">
+        <svg id="naazhigai-clock" class="dial-svg" viewBox="0 0 600 600" role="img" aria-label="60-interval Tamil Naazhigai analogue clock showing live Naazhigai, Vinazhigai, Maattirai, Yaamam, and 24-hour Railway Time">
+          <!-- Outer observatory bezel -->
+          <circle cx="300" cy="300" r="294" class="svg-bezel-outer"></circle>
+          <circle cx="300" cy="300" r="291" class="svg-bezel-catchlight"></circle>
+
+          <!-- Subtle Yaamam (யாமம்) outer ring -->
+          <g id="yaamam-ring" aria-hidden="true"></g>
+
+          <!-- Main 60-interval dial plate -->
+          <circle cx="300" cy="300" r="244" class="svg-dial-face"></circle>
+          <circle cx="300" cy="300" r="150" class="svg-inner-ring"></circle>
+
+          <!-- 60 interval ticks & Tamil numerals -->
+          <g id="dial-ticks" aria-hidden="true"></g>
+          <g id="dial-numerals" aria-hidden="true"></g>
+
+          <!-- Upper inner-dial active Yaamam indicator -->
+          <g aria-hidden="true">
+            <text id="dial-yaamam-top" x="300" y="218" class="svg-readout-yaamam-top">YAAMAM ௧</text>
+            <text id="dial-yaamam-name" x="300" y="236" class="svg-readout-yaamam-name">பிரம்ம முகூர்த்தம் · Brahma</text>
+          </g>
+
+          <!-- Lower inner-dial digital readout -->
+          <g aria-hidden="true">
+            <rect x="192" y="340" width="216" height="84" rx="6" class="svg-subdial-box"></rect>
+            <text x="300" y="355" class="svg-readout-label">நாழிகை : விநாழிகை</text>
+            <text id="dial-naazhigai-digital" x="258" y="376" class="svg-readout-primary">00:00</text>
+            <text id="dial-naazhigai-tamil" x="348" y="376" class="svg-readout-tamil-sub">௦௦:௦௦</text>
+            <line x1="210" y1="388" x2="390" y2="388" class="svg-readout-divider"></line>
+            <text id="dial-railway-time" x="300" y="409" class="svg-readout-railway">00:00:00 · 24H</text>
+          </g>
+
+          <!-- Ticking Hands -->
+          <!-- 1. Naazhigai hand (1 revolution per solar day / 60 Naazhigai) -->
+          <g id="hand-naazhigai" transform="rotate(0 300 300)">
+            <polygon points="300,136 306,282 303,332 297,332 294,282" class="hand-naazhigai"></polygon>
+            <polygon points="300,174 302.5,274 297.5,274" class="hand-naazhigai-cutout"></polygon>
+          </g>
+
+          <!-- 2. Vinazhigai hand (1 revolution per Naazhigai / 24 min) -->
+          <g id="hand-vinazhigai" transform="rotate(0 300 300)">
+            <polygon points="300,82 303,294 302,340 298,340 297,294" class="hand-vinazhigai"></polygon>
+          </g>
+
+          <!-- 3. Maattirai hand (1 revolution per Vinazhigai / 24 s, ticks every 0.4 s) -->
+          <g id="hand-maattirai" transform="rotate(0 300 300)">
+            <line x1="300" y1="348" x2="300" y2="66" class="hand-maattirai"></line>
+            <circle cx="300" cy="342" r="3" class="hand-maattirai-tail"></circle>
+          </g>
+
+          <!-- Centre Arbor -->
+          <circle cx="300" cy="300" r="8" class="hub-outer"></circle>
+          <circle cx="300" cy="300" r="4" class="hub-inner"></circle>
+          <circle cx="300" cy="300" r="1.5" class="hub-pin"></circle>
+        </svg>
+      </div>
+
+      <div class="controls-bar" role="toolbar" aria-label="Clock display controls">
+        <div class="segmented-group controls-secondary" role="group" aria-label="Day epoch">
+          <button type="button" id="btn-epoch-sunrise" class="seg-btn" aria-pressed="true" onclick="setEpochMode('sunrise')">Sunrise 06:00</button>
+          <button type="button" id="btn-epoch-midnight" class="seg-btn" aria-pressed="false" onclick="setEpochMode('midnight')">Midnight 00:00</button>
+        </div>
+
+        <div class="segmented-group controls-secondary" role="group" aria-label="Tamil numeral notation">
+          <button type="button" id="btn-num-positional" class="seg-btn" aria-pressed="true" onclick="setNumeralStyle('positional')"><span class="tamil" lang="ta">௧௦</span> Positional</button>
+          <button type="button" id="btn-num-classical" class="seg-btn" aria-pressed="false" onclick="setNumeralStyle('classical')"><span class="tamil" lang="ta">௰</span> Classical</button>
+        </div>
+
+        <button type="button" id="btn-widget-mode" class="action-btn" aria-pressed="false" onclick="toggleWidgetMode()">Widget View</button>
+        <button type="button" id="btn-guide-toggle" class="action-btn controls-secondary" aria-expanded="false" aria-controls="reference-panel" onclick="toggleGuide()">Guide &amp; Yaamams</button>
+      </div>
+    </section>
+
+    <section id="reference-panel" class="reference-section" hidden aria-label="Timekeeping breakdown and Yaamam schedule">
+      <div class="panel">
+        <div class="section-head">
+          <h2 class="section-title">Live Solar Telemetry</h2>
+          <span class="coord-label" id="epoch-summary-label">EPOCH · SUNRISE 06:00</span>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="metric-well">
+            <span class="metric-label">Naazhigai <span class="tamil" lang="ta">(நாழிகை)</span></span>
+            <span class="metric-value metric-value--brass" id="stat-naazhigai">00 / 60</span>
+            <span class="metric-note" id="stat-naazhigai-tamil">Tamil: ௦ · 24 min each</span>
+          </div>
+          <div class="metric-well">
+            <span class="metric-label">Vinazhigai <span class="tamil" lang="ta">(விநாழிகை)</span></span>
+            <span class="metric-value" id="stat-vinazhigai">00 / 60</span>
+            <span class="metric-note" id="stat-vinazhigai-tamil">Tamil: ௦ · 24 sec each</span>
+          </div>
+          <div class="metric-well">
+            <span class="metric-label">Maattirai <span class="tamil" lang="ta">(மாத்திரை)</span></span>
+            <span class="metric-value metric-value--sky" id="stat-maattirai">00 / 60</span>
+            <span class="metric-note">0.4 s tick · 216,000 / day</span>
+          </div>
+          <div class="metric-well">
+            <span class="metric-label">Earth Rotation Arc</span>
+            <span class="metric-value" id="stat-rotation">0.0°</span>
+            <span class="metric-note">6° per Naazhigai</span>
+          </div>
+        </div>
+
+        <div class="calibration-row">
+          <div class="field-group">
+            <label for="sunrise-input" class="field-label">Local Sunrise Reference</label>
+            <input type="time" id="sunrise-input" class="time-input" value="06:00" onchange="setSunriseTime(this.value)">
+          </div>
+          <p class="calibration-note">
+            In traditional Tamil Panchangam reckoning, Naazhigai counts from sunrise (default 06:00). Switching to Midnight (00:00) aligns the zenith mark (<span class="tamil" lang="ta">௬௦</span>) with 24-hour Railway Time.
+          </p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h2 class="section-title">Eight Yaamams <span class="tamil" lang="ta">(யாமங்கள்)</span></h2>
+          <span class="coord-label">7.5 NAAZHIGAI · 3 HOURS EACH</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="yaamam-table">
+            <thead>
+              <tr>
+                <th>Yaamam</th>
+                <th>Tamil Name</th>
+                <th>Period</th>
+                <th class="num">Naazhigai</th>
+                <th class="num">Railway Time</th>
+              </tr>
+            </thead>
+            <tbody id="yaamam-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-head">
+          <h2 class="section-title">Sexagesimal Structure</h2>
+          <span class="coord-label">60 × 60 × 60 SOLAR DIVISION</span>
+        </div>
+        <p class="guide-footer">
+          One solar day comprises 60 <strong>Naazhigai</strong> (24 minutes each, corresponding to 6° of Earth's rotation). Each Naazhigai divides into 60 <strong>Vinazhigai</strong> (24 seconds), and each Vinazhigai into 60 <strong>Maattirai</strong> (0.4 seconds — the blink of an eye). One modern hour equals 2.5 Naazhigai, and eight <strong>Yaamams</strong> of 7.5 Naazhigai partition the day and night.
+        </p>
+        <p class="sources-note">
+          Sources: Tamil Astronomy (tamilastronomy.com), RiSa Astronomy, and Ancient Skies.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <api-shim></api-shim>
+  <script>
+    const TAMIL_DIGITS = [`௦`, `௧`, `௨`, `௩`, `௪`, `௫`, `௬`, `௭`, `௮`, `௯`];
+
+    const YAAMAMS = [
+      {
+        index: 1,
+        tamilNum: `௧`,
+        roman: `Brahma Muhūrta`,
+        tamil: `பிரம்ம முகூர்த்தம்`,
+        shortTamil: `பிரம்ம`,
+        period: `Pre-dawn vigil`,
+        startHour: 0,
+        endHour: 3,
+        timeLabel: `00:00–03:00`
+      },
+      {
+        index: 2,
+        tamilNum: `௨`,
+        roman: `Prātaḥ`,
+        tamil: `பிராதஃ`,
+        shortTamil: `பிராதஃ`,
+        period: `Dawn prayer`,
+        startHour: 3,
+        endHour: 6,
+        timeLabel: `03:00–06:00`
+      },
+      {
+        index: 3,
+        tamilNum: `௩`,
+        roman: `Saṅgava`,
+        tamil: `சங்கவ`,
+        shortTamil: `சங்கவ`,
+        period: `Mid-morning`,
+        startHour: 6,
+        endHour: 9,
+        timeLabel: `06:00–09:00`
+      },
+      {
+        index: 4,
+        tamilNum: `௪`,
+        roman: `Madhyāhna`,
+        tamil: `மத்தியாஹ்ன`,
+        shortTamil: `மத்தியாஹ்ன`,
+        period: `Forenoon to noon`,
+        startHour: 9,
+        endHour: 12,
+        timeLabel: `09:00–12:00`
+      },
+      {
+        index: 5,
+        tamilNum: `௫`,
+        roman: `Aparāhna`,
+        tamil: `அபராஹ்ன`,
+        shortTamil: `அபராஹ்ன`,
+        period: `Afternoon`,
+        startHour: 12,
+        endHour: 15,
+        timeLabel: `12:00–15:00`
+      },
+      {
+        index: 6,
+        tamilNum: `௬`,
+        roman: `Sāyāhna`,
+        tamil: `சாயாஹ்ன`,
+        shortTamil: `சாயாஹ்ன`,
+        period: `Evening`,
+        startHour: 15,
+        endHour: 18,
+        timeLabel: `15:00–18:00`
+      },
+      {
+        index: 7,
+        tamilNum: `௭`,
+        roman: `Pradoṣa`,
+        tamil: `பிரதோஷ`,
+        shortTamil: `பிரதோஷ`,
+        period: `Dusk prayer`,
+        startHour: 18,
+        endHour: 21,
+        timeLabel: `18:00–21:00`
+      },
+      {
+        index: 8,
+        tamilNum: `௮`,
+        roman: `Niśītha`,
+        tamil: `நிசீத`,
+        shortTamil: `நிசீத`,
+        period: `Night vigil`,
+        startHour: 21,
+        endHour: 24,
+        timeLabel: `21:00–24:00`
+      }
+    ];
+
+    const appState = {
+      epochMode: `sunrise`,
+      numeralStyle: `positional`,
+      sunriseTime: `06:00`,
+      widgetMode: false,
+      guideOpen: false
+    };
+
+    let tickTimerId = null;
+    let lastActiveYaamamIndex = -1;
+
+    function pad2(n) {
+      return n < 10 ? `0` + n : String(n);
+    }
+
+    function toTamilPositional(num, minDigits) {
+      const str = String(Math.floor(num));
+      const padded = minDigits && str.length < minDigits ? `0`.repeat(minDigits - str.length) + str : str;
+      let out = ``;
+      for (let i = 0; i < padded.length; i++) {
+        out += TAMIL_DIGITS[Number(padded[i])] || padded[i];
+      }
+      return out;
+    }
+
+    function toTamilClassical(num) {
+      const n = Math.floor(num);
+      if (n === 0) return `௦`;
+      if (n < 10) return TAMIL_DIGITS[n];
+      const tens = Math.floor(n / 10);
+      const ones = n % 10;
+      const tensPart = tens === 1 ? `௰` : TAMIL_DIGITS[tens] + `௰`;
+      const onesPart = ones === 0 ? `` : TAMIL_DIGITS[ones];
+      return tensPart + onesPart;
+    }
+
+    function formatTamilDialNumber(num) {
+      return appState.numeralStyle === `classical` ? toTamilClassical(num) : toTamilPositional(num, 0);
+    }
+
+    function parseTimeMinutes(hhmm) {
+      const parts = String(hhmm || `06:00`).split(`:`);
+      const h = Number(parts[0]);
+      const m = Number(parts[1]);
+      if (Number.isNaN(h) || Number.isNaN(m)) return 360;
+      return ((h * 60 + m) % 1440 + 1440) % 1440;
+    }
+
+    function getEpochOffsetMs() {
+      if (appState.epochMode === `midnight`) return 0;
+      return parseTimeMinutes(appState.sunriseTime) * 60000;
+    }
+
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = (angleDeg - 90) * (Math.PI / 180);
+      return {
+        x: cx + r * Math.cos(rad),
+        y: cy + r * Math.sin(rad)
+      };
+    }
+
+    function describeRingSector(cx, cy, rInner, rOuter, startAngle, endAngle) {
+      const p1 = polarToCartesian(cx, cy, rOuter, startAngle);
+      const p2 = polarToCartesian(cx, cy, rOuter, endAngle);
+      const p3 = polarToCartesian(cx, cy, rInner, endAngle);
+      const p4 = polarToCartesian(cx, cy, rInner, startAngle);
+      const largeArc = endAngle - startAngle <= 180 ? `0` : `1`;
+      return [
+        `M`, p1.x.toFixed(2), p1.y.toFixed(2),
+        `A`, rOuter, rOuter, 0, largeArc, 1, p2.x.toFixed(2), p2.y.toFixed(2),
+        `L`, p3.x.toFixed(2), p3.y.toFixed(2),
+        `A`, rInner, rInner, 0, largeArc, 0, p4.x.toFixed(2), p4.y.toFixed(2),
+        `Z`
+      ].join(` `);
+    }
+
+    function describeArc(cx, cy, r, startAngle, endAngle) {
+      const start = polarToCartesian(cx, cy, r, startAngle);
+      const end = polarToCartesian(cx, cy, r, endAngle);
+      const largeArc = endAngle - startAngle <= 180 ? `0` : `1`;
+      return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+    }
+
+    function buildDialStaticGeometry() {
+      const ticksGroup = document.getElementById(`dial-ticks`);
+      if (!ticksGroup) return;
+      const svgNS = `http://www.w3.org/2000/svg`;
+      ticksGroup.innerHTML = ``;
+
+      for (let i = 0; i < 60; i++) {
+        const angle = i * 6;
+        const isCardinal = i % 15 === 0;
+        const isMajor = i % 5 === 0;
+        const rInner = isCardinal ? 216 : (isMajor ? 222 : 232);
+        const rOuter = 240;
+
+        const p1 = polarToCartesian(300, 300, rInner, angle);
+        const p2 = polarToCartesian(300, 300, rOuter, angle);
+
+        const line = document.createElementNS(svgNS, `line`);
+        line.setAttribute(`x1`, p1.x.toFixed(2));
+        line.setAttribute(`y1`, p1.y.toFixed(2));
+        line.setAttribute(`x2`, p2.x.toFixed(2));
+        line.setAttribute(`y2`, p2.y.toFixed(2));
+        line.setAttribute(`class`, isCardinal ? `svg-tick-cardinal` : (isMajor ? `svg-tick-major` : `svg-tick-minor`));
+        ticksGroup.appendChild(line);
+      }
+    }
+
+    function renderDialNumerals() {
+      const numeralsGroup = document.getElementById(`dial-numerals`);
+      if (!numeralsGroup) return;
+      const svgNS = `http://www.w3.org/2000/svg`;
+      numeralsGroup.innerHTML = ``;
+
+      for (let n = 5; n <= 60; n += 5) {
+        const angle = (n % 60) * 6;
+        const pos = polarToCartesian(300, 300, 193, angle);
+        const text = document.createElementNS(svgNS, `text`);
+        text.setAttribute(`x`, pos.x.toFixed(2));
+        text.setAttribute(`y`, pos.y.toFixed(2));
+        text.setAttribute(`lang`, `ta`);
+        const isCardinal = n % 15 === 0;
+        text.setAttribute(`class`, isCardinal ? `svg-numeral svg-numeral-cardinal` : `svg-numeral`);
+        text.textContent = formatTamilDialNumber(n);
+        numeralsGroup.appendChild(text);
+      }
+    }
+
+    function renderYaamamRing(activeYaamamIndex) {
+      const ringGroup = document.getElementById(`yaamam-ring`);
+      if (!ringGroup) return;
+      const svgNS = `http://www.w3.org/2000/svg`;
+      ringGroup.innerHTML = ``;
+
+      const offsetHours = getEpochOffsetMs() / 3600000;
+
+      for (let i = 0; i < YAAMAMS.length; i++) {
+        const y = YAAMAMS[i];
+        const rawStart = (((y.startHour - offsetHours) / 24) * 360 + 360) % 360;
+        const startAngle = rawStart;
+        const endAngle = rawStart + 45;
+        const midAngle = (startAngle + 22.5) % 360;
+        const isActive = y.index === activeYaamamIndex;
+
+        const sector = document.createElementNS(svgNS, `path`);
+        sector.setAttribute(`d`, describeRingSector(300, 300, 246, 286, startAngle, endAngle));
+        sector.setAttribute(`class`, isActive ? `svg-yaamam-arc is-active` : `svg-yaamam-arc`);
+        ringGroup.appendChild(sector);
+
+        const highlight = document.createElementNS(svgNS, `path`);
+        highlight.setAttribute(`d`, describeArc(300, 300, 285, startAngle + 1.5, endAngle - 1.5));
+        highlight.setAttribute(`class`, isActive ? `svg-yaamam-highlight is-active` : `svg-yaamam-highlight`);
+        ringGroup.appendChild(highlight);
+
+        const divStart = polarToCartesian(300, 300, 246, startAngle);
+        const divEnd = polarToCartesian(300, 300, 286, startAngle);
+        const divider = document.createElementNS(svgNS, `line`);
+        divider.setAttribute(`x1`, divStart.x.toFixed(2));
+        divider.setAttribute(`y1`, divStart.y.toFixed(2));
+        divider.setAttribute(`x2`, divEnd.x.toFixed(2));
+        divider.setAttribute(`y2`, divEnd.y.toFixed(2));
+        divider.setAttribute(`class`, `svg-yaamam-divider`);
+        ringGroup.appendChild(divider);
+
+        const labelPos = polarToCartesian(300, 300, 266, midAngle);
+        const label = document.createElementNS(svgNS, `text`);
+        label.setAttribute(`x`, labelPos.x.toFixed(2));
+        label.setAttribute(`y`, labelPos.y.toFixed(2));
+        label.setAttribute(`lang`, `ta`);
+        label.setAttribute(`class`, isActive ? `svg-yaamam-label is-active` : `svg-yaamam-label`);
+        const rot = midAngle > 90 && midAngle < 270 ? midAngle + 180 : midAngle;
+        label.setAttribute(`transform`, `rotate(${rot.toFixed(2)} ${labelPos.x.toFixed(2)} ${labelPos.y.toFixed(2)})`);
+        label.textContent = `${y.tamilNum} · ${y.shortTamil}`;
+        ringGroup.appendChild(label);
+      }
+    }
+
+    function renderYaamamTable(activeYaamamIndex) {
+      const tbody = document.getElementById(`yaamam-tbody`);
+      if (!tbody) return;
+      const offsetHours = getEpochOffsetMs() / 3600000;
+      let html = ``;
+
+      for (let i = 0; i < YAAMAMS.length; i++) {
+        const y = YAAMAMS[i];
+        const isActive = y.index === activeYaamamIndex;
+        const startNaz = (((y.startHour - offsetHours) * 2.5) % 60 + 60) % 60;
+        const endNazRaw = startNaz + 7.5;
+        const endNaz = endNazRaw > 60 ? endNazRaw - 60 : endNazRaw;
+        const spanLabel = `${startNaz.toFixed(1)}–${endNaz.toFixed(1)}`;
+
+        html += `<tr class="${isActive ? `is-active` : ``}">`;
+        html += `<td><span class="tamil" lang="ta">${y.tamilNum}</span> · ${y.roman}${isActive ? `<span class="badge-active">Now</span>` : ``}</td>`;
+        html += `<td><span class="tamil" lang="ta">${y.tamil}</span></td>`;
+        html += `<td>${y.period}</td>`;
+        html += `<td class="num">${spanLabel}</td>`;
+        html += `<td class="num">${y.timeLabel}</td>`;
+        html += `</tr>`;
+      }
+
+      tbody.innerHTML = html;
+    }
+
+    function getCurrentYaamam(now) {
+      const hourFloat = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+      const idx = Math.floor(hourFloat / 3) % 8;
+      return YAAMAMS[idx] || YAAMAMS[0];
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const msSinceMidnight =
+        now.getHours() * 3600000 +
+        now.getMinutes() * 60000 +
+        now.getSeconds() * 1000 +
+        now.getMilliseconds();
+
+      const epochOffsetMs = getEpochOffsetMs();
+      const msSinceEpoch = ((msSinceMidnight - epochOffsetMs) % 86400000 + 86400000) % 86400000;
+
+      const totalMaattirai = Math.floor(msSinceEpoch / 400);
+      const maattirai = totalMaattirai % 60;
+      const totalVinazhigai = Math.floor(totalMaattirai / 60);
+      const vinazhigai = totalVinazhigai % 60;
+      const naazhigai = Math.floor(totalVinazhigai / 60) % 60;
+
+      // Hand angles (0 deg at top zenith)
+      const maattiraiAngle = maattirai * 6;
+      const vinazhigaiAngle = ((vinazhigai + maattirai / 60) / 60) * 360;
+      const naazhigaiAngle = ((naazhigai + vinazhigai / 60 + maattirai / 3600) / 60) * 360;
+
+      const handNaazhigai = document.getElementById(`hand-naazhigai`);
+      const handVinazhigai = document.getElementById(`hand-vinazhigai`);
+      const handMaattirai = document.getElementById(`hand-maattirai`);
+
+      if (handNaazhigai) handNaazhigai.setAttribute(`transform`, `rotate(${naazhigaiAngle.toFixed(3)} 300 300)`);
+      if (handVinazhigai) handVinazhigai.setAttribute(`transform`, `rotate(${vinazhigaiAngle.toFixed(3)} 300 300)`);
+      if (handMaattirai) handMaattirai.setAttribute(`transform`, `rotate(${maattiraiAngle.toFixed(3)} 300 300)`);
+
+      // Digital centre readouts
+      const digitalEl = document.getElementById(`dial-naazhigai-digital`);
+      const tamilSubEl = document.getElementById(`dial-naazhigai-tamil`);
+      const railwayEl = document.getElementById(`dial-railway-time`);
+
+      if (digitalEl) digitalEl.textContent = `${pad2(naazhigai)}:${pad2(vinazhigai)}`;
+      if (tamilSubEl) tamilSubEl.textContent = `${toTamilPositional(naazhigai, 2)}:${toTamilPositional(vinazhigai, 2)}`;
+
+      const railwayStr = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+      if (railwayEl) railwayEl.textContent = `${railwayStr} · 24H`;
+
+      // Active Yaamam
+      const activeYaamam = getCurrentYaamam(now);
+      const yTopEl = document.getElementById(`dial-yaamam-top`);
+      const yNameEl = document.getElementById(`dial-yaamam-name`);
+      if (yTopEl) yTopEl.textContent = `YAAMAM ${activeYaamam.tamilNum}`;
+      if (yNameEl) yNameEl.textContent = `${activeYaamam.tamil} · ${activeYaamam.roman}`;
+
+      if (activeYaamam.index !== lastActiveYaamamIndex) {
+        lastActiveYaamamIndex = activeYaamam.index;
+        renderYaamamRing(activeYaamam.index);
+        renderYaamamTable(activeYaamam.index);
+      }
+
+      // Telemetry panel updates (when open or populated)
+      const statNaz = document.getElementById(`stat-naazhigai`);
+      const statNazTa = document.getElementById(`stat-naazhigai-tamil`);
+      const statVin = document.getElementById(`stat-vinazhigai`);
+      const statVinTa = document.getElementById(`stat-vinazhigai-tamil`);
+      const statMat = document.getElementById(`stat-maattirai`);
+      const statRot = document.getElementById(`stat-rotation`);
+
+      if (statNaz) statNaz.textContent = `${pad2(naazhigai)} / 60`;
+      if (statNazTa) statNazTa.textContent = `Tamil: ${formatTamilDialNumber(naazhigai)} · 24 min each`;
+      if (statVin) statVin.textContent = `${pad2(vinazhigai)} / 60`;
+      if (statVinTa) statVinTa.textContent = `Tamil: ${formatTamilDialNumber(vinazhigai)} · 24 sec each`;
+      if (statMat) statMat.textContent = `${pad2(maattirai)} / 60`;
+      if (statRot) statRot.textContent = `${naazhigaiAngle.toFixed(1)}°`;
+    }
+
+    function scheduleNextTick() {
+      if (tickTimerId) clearTimeout(tickTimerId);
+      updateClock();
+      const nowMs = Date.now();
+      const msToNextMaattirai = 400 - (nowMs % 400);
+      tickTimerId = setTimeout(scheduleNextTick, Math.max(25, msToNextMaattirai));
+    }
+
+    function applyUiState() {
+      const btnSunrise = document.getElementById(`btn-epoch-sunrise`);
+      const btnMidnight = document.getElementById(`btn-epoch-midnight`);
+      const btnPositional = document.getElementById(`btn-num-positional`);
+      const btnClassical = document.getElementById(`btn-num-classical`);
+      const btnWidget = document.getElementById(`btn-widget-mode`);
+      const btnGuide = document.getElementById(`btn-guide-toggle`);
+      const refPanel = document.getElementById(`reference-panel`);
+      const sunriseInput = document.getElementById(`sunrise-input`);
+      const epochSummary = document.getElementById(`epoch-summary-label`);
+
+      if (btnSunrise) {
+        btnSunrise.setAttribute(`aria-pressed`, appState.epochMode === `sunrise` ? `true` : `false`);
+        btnSunrise.textContent = `Sunrise ${appState.sunriseTime}`;
+      }
+      if (btnMidnight) btnMidnight.setAttribute(`aria-pressed`, appState.epochMode === `midnight` ? `true` : `false`);
+      if (btnPositional) btnPositional.setAttribute(`aria-pressed`, appState.numeralStyle === `positional` ? `true` : `false`);
+      if (btnClassical) btnClassical.setAttribute(`aria-pressed`, appState.numeralStyle === `classical` ? `true` : `false`);
+
+      if (btnWidget) {
+        btnWidget.setAttribute(`aria-pressed`, appState.widgetMode ? `true` : `false`);
+        btnWidget.textContent = appState.widgetMode ? `Full View` : `Widget View`;
+      }
+      document.body.classList.toggle(`widget-mode`, Boolean(appState.widgetMode));
+
+      if (btnGuide) btnGuide.setAttribute(`aria-expanded`, appState.guideOpen ? `true` : `false`);
+      if (refPanel) refPanel.hidden = !appState.guideOpen;
+
+      if (sunriseInput && sunriseInput.value !== appState.sunriseTime) {
+        sunriseInput.value = appState.sunriseTime;
+      }
+
+      if (epochSummary) {
+        epochSummary.textContent = appState.epochMode === `sunrise`
+          ? `EPOCH · SUNRISE ${appState.sunriseTime}`
+          : `EPOCH · MIDNIGHT 00:00`;
+      }
+
+      renderDialNumerals();
+      lastActiveYaamamIndex = -1;
+      updateClock();
+    }
+
+    async function persistState() {
+      if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+        try {
+          await window.notebookAppApi.setAppState({
+            epochMode: appState.epochMode,
+            numeralStyle: appState.numeralStyle,
+            sunriseTime: appState.sunriseTime,
+            widgetMode: appState.widgetMode,
+            guideOpen: appState.guideOpen
+          });
+        } catch (err) {
+          // Safe fallback if host persistence is unavailable
+        }
+      }
+    }
+
+    function setEpochMode(mode) {
+      appState.epochMode = mode === `midnight` ? `midnight` : `sunrise`;
+      applyUiState();
+      persistState();
+    }
+
+    function setNumeralStyle(style) {
+      appState.numeralStyle = style === `classical` ? `classical` : `positional`;
+      applyUiState();
+      persistState();
+    }
+
+    function setSunriseTime(val) {
+      if (!val || !/^\d{2}:\d{2}$/.test(val)) return;
+      appState.sunriseTime = val;
+      appState.epochMode = `sunrise`;
+      applyUiState();
+      persistState();
+    }
+
+    function toggleWidgetMode() {
+      appState.widgetMode = !appState.widgetMode;
+      applyUiState();
+      persistState();
+    }
+
+    function toggleGuide() {
+      appState.guideOpen = !appState.guideOpen;
+      applyUiState();
+      persistState();
+      if (appState.guideOpen) {
+        const panel = document.getElementById(`reference-panel`);
+        if (panel) panel.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+    }
+
+    function readUrlParams() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get(`widget`) === `1`) appState.widgetMode = true;
+        if (params.get(`epoch`) === `midnight`) appState.epochMode = `midnight`;
+        if (params.get(`epoch`) === `sunrise`) appState.epochMode = `sunrise`;
+        if (params.get(`numerals`) === `classical`) appState.numeralStyle = `classical`;
+      } catch (err) {
+        // Ignore query parameter errors in restricted frames
+      }
+    }
+
+    async function initApp() {
+      buildDialStaticGeometry();
+      readUrlParams();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+        try {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            if (saved.epochMode === `midnight` || saved.epochMode === `sunrise`) appState.epochMode = saved.epochMode;
+            if (saved.numeralStyle === `classical` || saved.numeralStyle === `positional`) appState.numeralStyle = saved.numeralStyle;
+            if (typeof saved.sunriseTime === `string` && /^\d{2}:\d{2}$/.test(saved.sunriseTime)) appState.sunriseTime = saved.sunriseTime;
+            if (typeof saved.widgetMode === `boolean`) appState.widgetMode = saved.widgetMode;
+            if (typeof saved.guideOpen === `boolean`) appState.guideOpen = saved.guideOpen;
+          }
+        } catch (err) {
+          // Proceed with defaults
+        }
+      }
+
+      applyUiState();
+      scheduleNextTick();
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    document.addEventListener(`DOMContentLoaded`, initApp);
+  </script>
+</body>
+</html>
